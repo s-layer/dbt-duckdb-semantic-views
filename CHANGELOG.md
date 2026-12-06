@@ -7,19 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+## [0.4.0] — 2026-12-06
+
+### Added
+
+- Downstream models can read a semantic view through `ref()`, either with standard SQL
+  (`GROUP BY` dimensions, `AGG(metric)`, `WHERE` on a fact) or with the
+  `SEMANTIC_VIEW(...)` construct. Integration tests cover both.
+- Integration tests for `MATERIALIZATIONS` routing (the pre-aggregated table answers at its
+  grain, the base table at other grains, and `explain_semantic_view` names the right one),
+  pre- and post-hooks, the `drop` and `rename` macros, and switching a model from a view or
+  table to a semantic view.
+
 ### Changed
 
-- Moved to DuckDB 2.0. The package now requires `duckdb == 2.0.0` and extension
-  `semantic_views >= 0.17.0`. Extension `v0.15.0` onwards runs only on DuckDB 2.0,
-  so stay on `v0.3.0` if you need DuckDB 1.5 (verified with extension
-  `v0.14.2` on `duckdb 1.5.6`). The CI matrix
-  pins `duckdb==2.0.0` and covers `dbt-duckdb` 1.10.0 (with `dbt-core` 1.8) and 1.11.1.
+- Moved to DuckDB 2.0. The package now needs `duckdb` 2.0.0 or 2.0.1 and extension
+  `semantic_views >= 0.19.0`, the oldest build the community registry still installs on
+  DuckDB 2.0. If you installed an older build, run `FORCE INSTALL semantic_views FROM
+  community;` once. Extension `v0.15.0` onwards runs only on DuckDB 2.0, so stay
+  on `v0.3.0` if you need DuckDB 1.5 (verified with extension `v0.14.2` on `duckdb 1.5.6`).
+- Tested with `dbt-duckdb` 1.10.0 (with `dbt-core` 1.8) and 1.11.1 (with the latest
+  `dbt-core`), on `duckdb 2.0.0` (where the community registry installs extension
+  `v0.19.0`) and `duckdb 2.0.1` (extension `v0.21.0`).
 - `require-dbt-version` is now `>=1.8.0`, the oldest `dbt-core` that `dbt-duckdb`
   1.10 installs with. It was `>=1.0.0`.
 - From extension `v0.17.0`, `CREATE SEMANTIC VIEW` binds every table and member, so a
   model whose body names a missing table or column fails at `dbt run` instead of at
   query time.
-- The README installs the package from git, since it is not on the dbt Package Hub yet.
+- The README installs the package from git at a release tag, since it is not on the dbt
+  Package Hub yet.
 
 ### Fixed
 
@@ -27,16 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the old relation. A semantic view does not share a namespace with tables and views, so
   `CREATE OR REPLACE SEMANTIC VIEW` left the old relation in place, and it shadowed the new
   semantic view in standard SQL (`AGG(...)` then failed with "function agg does not exist").
-
-### Added
-
-- Integration tests for `MATERIALIZATIONS` routing (the pre-aggregated table answers at its
-  grain, the base table at other grains, and `explain_semantic_view` names the right one),
-  pre- and post-hooks, the `drop` and `rename` macros, and switching a model from a view to
-  a semantic view.
-- Integration tests for reading a semantic view downstream through `ref()`: a table
-  model that queries it with standard SQL (`GROUP BY` dimensions, `AGG(metric)`,
-  `WHERE` on a fact), and a test that uses the `SEMANTIC_VIEW(...)` construct.
 
 ## [0.3.0] — 2026-06-09
 

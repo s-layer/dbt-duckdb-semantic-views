@@ -16,23 +16,27 @@ permissions:
 
 jobs:
   integration-tests:
-    name: dbt build (dbt-duckdb ${{ matrix.dbt-duckdb-version }}, dbt-core ${{ matrix.dbt-core-label }})
+    name: dbt build (duckdb ${{ matrix.duckdb-version }}, dbt-duckdb ${{ matrix.dbt.duckdb-adapter }}, dbt-core ${{ matrix.dbt.core-label }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     strategy:
       fail-fast: false
       matrix:
-        include:
+        # Every DuckDB 2.0 patch release. The community registry serves a different
+        # semantic_views build for each one (v0.19.0 for 2.0.0, v0.21.0 for 2.0.1), so
+        # each patch release is a separate extension version to test.
+        duckdb-version: ["2.0.0", "2.0.1"]
+        dbt:
           # floor: oldest dbt-duckdb (see README "Known issues") with the oldest
           # dbt-core it installs with, matching require-dbt-version
-          - dbt-duckdb-version: "1.10.0"
-            dbt-core-label: "1.8"
-            dbt-core-spec: "dbt-core==1.8.*"
+          - duckdb-adapter: "1.10.0"
+            core-label: "1.8"
+            core-spec: "dbt-core==1.8.*"
           # latest stable dbt-duckdb, with whatever dbt-core it resolves
-          - dbt-duckdb-version: "1.11.1"
-            dbt-core-label: "latest"
-            dbt-core-spec: "dbt-core"
+          - duckdb-adapter: "1.11.1"
+            core-label: "latest"
+            core-spec: "dbt-core"
 
     steps:
       - name: Checkout
@@ -48,14 +52,14 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install dbt-duckdb (matrix version)
+      - name: Install dbt-duckdb and duckdb (matrix versions)
         run: |
           uv venv
-          # Pin duckdb==2.0.0 explicitly: the semantic_views community-extension
-          # build is duckdb-version-specific, and v0.15.0+ runs only on DuckDB 2.0.
-          # Pinning keeps CI deterministic (avoids floating onto a duckdb release
-          # with no published extension build, which 404s on auto-install).
-          uv pip install "dbt-duckdb==${{ matrix.dbt-duckdb-version }}" "${{ matrix.dbt-core-spec }}" "duckdb==2.0.0"
+          # Pin duckdb explicitly: the semantic_views community-extension build is
+          # duckdb-version-specific, and v0.15.0+ runs only on DuckDB 2.0. Pinning
+          # keeps CI deterministic (avoids floating onto a duckdb release with no
+          # published extension build, which 404s on auto-install).
+          uv pip install "dbt-duckdb==${{ matrix.dbt.duckdb-adapter }}" "${{ matrix.dbt.core-spec }}" "duckdb==${{ matrix.duckdb-version }}"
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: dbt deps
@@ -93,7 +97,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: dbt-target-${{ matrix.dbt-duckdb-version }}
+          name: dbt-target-duckdb${{ matrix.duckdb-version }}-dbt-duckdb${{ matrix.dbt.duckdb-adapter }}
           path: integration_tests/target/
           if-no-files-found: ignore
           retention-days: 7

@@ -8,7 +8,7 @@ description: Prove a change to dbt-duckdb-semantic-views works end to end. Use b
 Run from the repository root:
 
 ```bash
-uv venv && uv pip install dbt-duckdb dbt-core "duckdb==2.0.0"
+uv venv && uv pip install dbt-duckdb dbt-core "duckdb==2.0.1"
 source .venv/bin/activate
 cd integration_tests
 rm -f target/test.duckdb  # start empty, as CI does
@@ -41,7 +41,8 @@ read the file.
 
 ## What it does not cover
 
-- the dbt-duckdb version matrix: CI runs several versions, locally you get the latest
+- the version matrix: CI runs two dbt-duckdb versions on duckdb 2.0.0 and 2.0.1, locally you
+  get the latest dbt-duckdb on duckdb 2.0.1
 
 ## When it fails
 
