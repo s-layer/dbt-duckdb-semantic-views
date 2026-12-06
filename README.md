@@ -11,7 +11,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for full history.
 ### v0.4.0 (2026-12-06)
 
 - Moves to DuckDB 2.0: needs `duckdb` 2.0.0 or 2.0.1 and extension
-  `semantic_views >= 0.17.0`. Stay on `v0.3.0` for DuckDB 1.5.
+  `semantic_views >= 0.19.0`. Stay on `v0.3.0` for DuckDB 1.5.
 - Downstream models can query a semantic view through `ref()` with standard SQL or
   `SEMANTIC_VIEW(...)`.
 - A model that switches to `materialized='semantic_view'` from a table or view now drops
@@ -42,10 +42,10 @@ See [CHANGELOG.md](./CHANGELOG.md) for full history.
   duckdb-version-specific, and extension `v0.15.0` onwards runs only on DuckDB 2.0.
   On DuckDB 1.5, stay on this package's `v0.3.0`, which also works with extension
   `v0.14.2` on `duckdb 1.5.6`.
-- DuckDB extension `semantic_views >= 0.17.0` (auto-installed by `dbt-duckdb` via
+- DuckDB extension `semantic_views >= 0.19.0` (auto-installed by `dbt-duckdb` via
   `extensions:` config, see below). Verified against `v0.19.0` on `duckdb 2.0.0` and
   `v0.21.0` on `duckdb 2.0.1`: those are the builds the community registry installs on
-  each DuckDB version.
+  each DuckDB version, and older builds can no longer be installed from it.
   `dbt-duckdb` does not upgrade an extension that is already installed, so if you
   installed an older build on DuckDB 2.0, run `FORCE INSTALL semantic_views FROM community;`
   (or `UPDATE EXTENSIONS;`) once before you upgrade.

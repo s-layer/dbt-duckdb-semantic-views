@@ -24,7 +24,9 @@ _No unreleased changes yet._
 ### Changed
 
 - Moved to DuckDB 2.0. The package now needs `duckdb` 2.0.0 or 2.0.1 and extension
-  `semantic_views >= 0.17.0`. Extension `v0.15.0` onwards runs only on DuckDB 2.0, so stay
+  `semantic_views >= 0.19.0`, the oldest build the community registry still installs on
+  DuckDB 2.0. If you installed an older build, run `FORCE INSTALL semantic_views FROM
+  community;` once. Extension `v0.15.0` onwards runs only on DuckDB 2.0, so stay
   on `v0.3.0` if you need DuckDB 1.5 (verified with extension `v0.14.2` on `duckdb 1.5.6`).
 - Tested with `dbt-duckdb` 1.10.0 (with `dbt-core` 1.8) and 1.11.1 (with the latest
   `dbt-core`), on `duckdb 2.0.0` (where the community registry installs extension
