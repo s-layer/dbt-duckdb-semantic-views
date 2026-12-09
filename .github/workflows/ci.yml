@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Weekly, so a new DuckDB, dbt-duckdb or dbt-core release is tested (the "newest"
+  # row below) even when nobody opens a PR. A failure opens or updates an issue.
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
   workflow_dispatch:
 
 concurrency:
@@ -37,6 +41,15 @@ jobs:
           - duckdb-adapter: "1.11.1"
             core-label: "latest"
             core-spec: "dbt-core"
+        include:
+          # newest: the newest stable duckdb that the community registry has a
+          # semantic_views build for (resolved in the install step), with the newest
+          # dbt-duckdb and dbt-core. The rows above stay fixed; this one moves.
+          - duckdb-version: "newest"
+            dbt:
+              duckdb-adapter: "newest"
+              core-label: "newest"
+              core-spec: "dbt-core"
 
     steps:
       - name: Checkout
@@ -59,7 +72,16 @@ jobs:
           # duckdb-version-specific, and v0.15.0+ runs only on DuckDB 2.0. Pinning
           # keeps CI deterministic (avoids floating onto a duckdb release with no
           # published extension build, which 404s on auto-install).
-          uv pip install "dbt-duckdb==${{ matrix.dbt.duckdb-adapter }}" "${{ matrix.dbt.core-spec }}" "duckdb==${{ matrix.duckdb-version }}"
+          duckdb_version="${{ matrix.duckdb-version }}"
+          if [ "$duckdb_version" = newest ]; then
+            duckdb_version=$(python3 .github/newest_duckdb_with_extension.py)
+          fi
+          adapter="dbt-duckdb==${{ matrix.dbt.duckdb-adapter }}"
+          if [ "${{ matrix.dbt.duckdb-adapter }}" = newest ]; then
+            adapter="dbt-duckdb"
+          fi
+          uv pip install "$adapter" "${{ matrix.dbt.core-spec }}" "duckdb==$duckdb_version"
+          uv pip list | grep -Ei '^(duckdb|dbt-core|dbt-duckdb) '
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: dbt deps
@@ -101,3 +123,31 @@ jobs:
           path: integration_tests/target/
           if-no-files-found: ignore
           retention-days: 7
+
+  # A scheduled run has no PR to show its result on, so a failure opens an issue
+  # (or comments on the one already open) to make sure someone sees it.
+  report-scheduled-failure:
+    name: Report scheduled failure
+    needs: integration-tests
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Scheduled CI failed against newer DuckDB / dbt releases"
+          body="The weekly CI run failed: $RUN_URL"
+          issue=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$issue" ]; then
+            gh api "repos/$REPO/issues/$issue/comments" -f body="$body" --jq .html_url
+          else
+            gh api "repos/$REPO/issues" -f title="$title" -f body="$body" --jq .html_url
+          fi
