@@ -11,8 +11,11 @@ on:
     - cron: "0 7 * * 1" # Mondays 07:00 UTC
   workflow_dispatch:
 
+# The event is in the group so a push to main and the scheduled run (both on
+# refs/heads/main) don't cancel each other: a cancelled scheduled run would skip
+# the failure report.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -71,7 +74,10 @@ jobs:
           # Pin duckdb explicitly: the semantic_views community-extension build is
           # duckdb-version-specific, and v0.15.0+ runs only on DuckDB 2.0. Pinning
           # keeps CI deterministic (avoids floating onto a duckdb release with no
-          # published extension build, which 404s on auto-install).
+          # published extension build, which 404s on auto-install). The "newest"
+          # row is the exception: it floats on purpose, and
+          # newest_duckdb_with_extension.py picks the newest duckdb the registry
+          # has a semantic_views build for, so it never lands on such a release.
           duckdb_version="${{ matrix.duckdb-version }}"
           if [ "$duckdb_version" = newest ]; then
             duckdb_version=$(python3 .github/newest_duckdb_with_extension.py)
